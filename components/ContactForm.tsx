@@ -5,32 +5,39 @@ import toast from "react-hot-toast";
 
 export default function ContactForm() {
   const form = useRef<HTMLFormElement>(null);
-
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
   const sendEmail = (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!form.current) return;
+
     const SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!;
     const TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!;
     const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY!;
+
+    // Basic validation (in case env vars are missing)
+    if (!SERVICE_ID || !TEMPLATE_ID || !PUBLIC_KEY) {
+      toast.error("EmailJS configuration is missing");
+      return;
+    }
 
     setLoading(true);
     setSuccess(false);
 
     emailjs
-      .sendForm(SERVICE_ID, TEMPLATE_ID, form.current!, PUBLIC_KEY)
+      .sendForm(SERVICE_ID, TEMPLATE_ID, form.current, PUBLIC_KEY)
       .then(() => {
-        toast.success("Message sent successfully ");
+        toast.success("Message sent successfully!");
         setSuccess(true);
         form.current?.reset();
 
-      
         setTimeout(() => setSuccess(false), 3000);
       })
-      .catch(() => {
-        toast.error("Failed to send message ");
+      .catch((error) => {
+        console.error("EmailJS Error:", error);
+        toast.error("Failed to send message. Please try again.");
       })
       .finally(() => {
         setLoading(false);
@@ -39,7 +46,6 @@ export default function ContactForm() {
 
   return (
     <div className="relative max-w-xl mx-auto">
-
       {/* SUCCESS CHECKMARK */}
       {success && (
         <div className="flex justify-center mb-6">
@@ -81,7 +87,7 @@ export default function ContactForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded transition shadow-lg flex items-center justify-center gap-2"
+          className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-70"
         >
           {loading && (
             <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
